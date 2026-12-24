@@ -44,7 +44,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Guard against wildcard CORS origin (ADR-003)
         env:
@@ -56,7 +56,7 @@ jobs:
           fi
 
       - name: Set up Python 3.12 (AWS Lambda Runtime Parity)
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
@@ -76,7 +76,7 @@ jobs:
           ls -lh "/tmp/imobismart-api-${GITHUB_SHA}.zip"
 
       - name: Assume AWS IAM Role via GitHub OIDC (zero static AWS keys)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           role-session-name: github-actions-imobismart-${{ github.run_id }}
