@@ -8,7 +8,7 @@
 Durante a preparação do repositório **ImobiSmart AI** para produção e governança contínua (CI/CD e *Agentic DevEx*), avaliamos se deveríamos introduzir containers Docker (`Dockerfile` / `docker-compose.yml` para Next.js, Lambda Container Images ou ECS Fargate) além da arquitetura Serverless existente.
 
 A arquitetura atual já opera com:
-- **Backend (`backend/src/`):** código Python puro sem dependências binárias nativas externas (usa apenas `boto3` fornecido pelo runtime AWS Lambda `python3.12` em `arm64`), gerando um pacote `.zip` de aproximadamente **12 KB**.
+- **Backend (`backend/src/`):** código Python puro sem dependências binárias nativas externas (usa apenas `boto3` fornecido pelo runtime AWS Lambda `python3.12` em `arm64`), gerando um pacote `.zip` de aproximadamente **15 KB**.
 - **Frontend & BFF (`apps/web/`):** aplicação Next.js 15 otimizada nativamente para a plataforma Vercel (Route Handlers, métricas `@vercel/functions`, cache de ativos estáticos e HTTPS gerenciado).
 - **Orçamento FinOps rígido:** meta de operação piloto abaixo de **US\$ 5–12/mês** (`ADR-001` e `ADR-002`).
 
@@ -20,7 +20,7 @@ Adotar a estratégia **Serverless-First (Caminho 1 — Sem Docker)** combinada c
    - O frontend permanece implantado nativamente na **Vercel** sem camada adicional de *container registry* ou imagem Node.js para manter.
 2. **Garantir paridade Linux e qualidade via GitHub Actions (`.github/workflows/ci.yml`):**
    - **Paridade de runtime sem Docker local:** o job `backend-ci` executa em runner `ubuntu-latest` com **Python 3.12** (espelho exato do runtime Lambda), rodando `compileall`, `ruff`, `bandit` (SAST) e `unittest`.
-   - **Segurança Shift-Left contínua:** `secret-scan` (Gitleaks CLI), `frontend-ci` (Node 22, `npm ci`, `typecheck`, `build`, `npm audit --audit-level=high`) e `iac-security` (`cfn-lint` + `checkov` sobre `infra/template.yaml`, respeitando exceções documentadas nas `ADR-002` e `ADR-004`).
+   - **Segurança Shift-Left contínua:** `secret-scan` (Gitleaks CLI), `frontend-ci` (Node 22, `npm ci`, `typecheck`, `test`, `build`, `npm audit --audit-level=critical` bloqueante + relatório `--audit-level=high`) e `iac-security` (`cfn-lint` + `checkov` sobre `infra/template.yaml`, respeitando exceções documentadas nas `ADR-002` e `ADR-004`).
 3. **Deploy automatizado sem credenciais estáticas (`.github/workflows/deploy-aws.yml`):**
    - Autenticação via **GitHub OIDC → AWS IAM Role** (`permissions: id-token: write`), eliminando totalmente `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY` de longa duração nos *GitHub Secrets*.
    - Bloqueio automático caso `allowed_origins` contenha `*` (`ADR-003`) e verificação pós-deploy em `GET /v1/health` (custo zero Bedrock).
@@ -31,7 +31,7 @@ Adotar a estratégia **Serverless-First (Caminho 1 — Sem Docker)** combinada c
 
 | Alternativa | Motivo da Rejeição |
 | :--- | :--- |
-| **AWS Lambda Container Image (ECR)** | Aumenta o artefato de ~12 KB para centenas de MB, exige gestão de repositório ECR e atualizações periódicas de CVEs da imagem base, com maior latência de *cold start* sem necessidade de binários nativos (como `ffmpeg`, `poppler` ou libs C++). |
+| **AWS Lambda Container Image (ECR)** | Aumenta o artefato de ~15 KB para centenas de MB, exige gestão de repositório ECR e atualizações periódicas de CVEs da imagem base, com maior latência de *cold start* sem necessidade de binários nativos (como `ffmpeg`, `poppler` ou libs C++). |
 | **ECS Fargate / App Runner 24/7** | Introduz custo fixo mensal contínuo de computação, balanceador e registro de imagens, violando o teto FinOps definido nas `ADR-001` e `ADR-002` para tráfego intermitente de piloto/portfólio. |
 | **Docker Compose local obrigatório** | Como o projeto não depende de banco relacional local (DynamoDB, Bedrock e Pinecone são gerenciados em nuvem), adicionar `Dockerfile`/`docker-compose.yml` sem uso em produção configuraria *resume-driven development* (complexidade acidental sem retorno operacional real). |
 
@@ -40,8 +40,8 @@ Adotar a estratégia **Serverless-First (Caminho 1 — Sem Docker)** combinada c
 ### Positivas
 - **FinOps preservado:** custo adicional de **US\$ 0,00/mês** (sem ECR, NAT Gateway, ALB ou tarefas Fargate ociosas; GitHub Actions gratuito no tier padrão).
 - **Menor superfície de ataque e manutenção:** zero imagens base Linux/Alpine para corrigir vulnerabilidades de sistema operacional continuamente; zero chaves estáticas da AWS no CI/CD.
-- **Cold start e deploy rápidos:** artefato Lambda de ~12 KB com deploy completo em segundos.
-- **Maturidade arquitetural explícita:** documenta conscientemente o princípio de *não usar tecnologia sem requisito real*.
+- **Cold start e deploy rápidos:** artefato Lambda de ~15 KB com deploy completo em segundos.
+- **Escopo enxuto:** evita introduzir camadas de infraestrutura sem requisito operacional concreto.
 
 ### Trade-offs e Critérios de Reavaliação
 - Existe dependência gerenciada do runtime **Vercel** para o frontend e do runtime **AWS Lambda Python 3.12** para o backend.

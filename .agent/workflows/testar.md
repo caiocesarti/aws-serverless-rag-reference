@@ -20,9 +20,10 @@ git status --short
 ```
 
 // turbo
-3. Se houver alterações em `apps/web/` (ou se o usuário pedir validação completa), executar type-check estrito e build de produção Next.js *(não executar `npm run lint` enquanto `eslint` não estiver instalado em `apps/web/package.json`)*:
+3. Se houver alterações em `apps/web/` (ou se o usuário pedir validação completa), executar type-check estrito, testes BFF/Demo e build de produção Next.js *(não executar `npm run lint` enquanto `eslint` não estiver instalado em `apps/web/package.json`)*:
 ```powershell
 npm --prefix apps/web run typecheck
+npm --prefix apps/web test
 npm --prefix apps/web run build
 ```
 

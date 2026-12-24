@@ -15,9 +15,13 @@ Use este runbook sempre que atualizar os documentos oficiais da base de conhecim
      ```json
      {
        "metadataAttributes": {
-         "codigo_documento": "IMOBI-EMP-001",
+         "codigo_doc": "IMOBI-EMP-001",
          "versao": "2.1",
-         "categoria": "catalogo-tecnico",
+         "status": "oficial_ativo",
+         "dominio_kb": "empreendimentos",
+         "titulo": "Catalogo Tecnico de Empreendimentos e Memoriais Descritivos",
+         "vigencia": "2026-11-01",
+         "cidade": "Salvador-BA",
          "empreendimentos": "horizonte-barra,parque-das-palmeiras,smart-studio-metropole"
        }
      }

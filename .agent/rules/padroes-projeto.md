@@ -53,7 +53,7 @@ Este documento define as convenções obrigatórias de arquitetura, stack, segur
 - `.github/workflows/`: Pipelines de CI DevSecOps (`ci.yml`) e deploy OIDC (`deploy-aws.yml`).
 
 ### Convenções Obrigatórias
-- **Padrão BFF (`ADR-003`):** O navegador comunica-se exclusivamente via same-origin com `/api/health`, `/api/chat` e `/api/feedback`. O cliente nunca chama diretamente o API Gateway da AWS.
+- **Padrão BFF (`ADR-003`):** O navegador comunica-se exclusivamente via same-origin com `/api/health`, `/api/chat`, `/api/feedback` (e `/api/demo-pdf`, ativa apenas em `DEMO_MODE=true`). O cliente nunca chama diretamente o API Gateway da AWS.
 - **Serverless-First (`ADR-007`):** Manter empacotamento Lambda Zip (`arm64`) e deploy Vercel sem adicionar containers Docker em produção.
 - **Nomenclatura:**
   - Python: `snake_case` para arquivos, funções e variáveis; `PascalCase` para classes; `UPPER_SNAKE_CASE` para constantes e variáveis de ambiente.
@@ -89,6 +89,7 @@ Nenhuma alteração de código ou infraestrutura pode ser dada como concluída s
 - **Alterações em `apps/web/`:**
   ```powershell
   npm --prefix apps/web run typecheck
+  npm --prefix apps/web test
   npm --prefix apps/web run build
   ```
   > *Nota sobre linter no frontend:* `eslint` / `eslint-config-next` ainda não estão instalados em `apps/web/package.json`. Não executar `npm --prefix apps/web run lint` enquanto não houver configuração ESLint ativa (o comando aciona prompt interativo).

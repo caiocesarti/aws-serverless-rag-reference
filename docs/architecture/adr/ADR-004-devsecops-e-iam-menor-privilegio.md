@@ -8,7 +8,7 @@
 O código legado (`lambda_function.py`) continha AWS Account ID e Knowledge Base ID hardcoded, registrava payloads completos via `print()` no CloudWatch (risco LGPD e explosão de logs) e não possuía automação de infraestrutura nem verificações estáticas de segurança.
 
 ## Decisão
-Adotar **Menor Privilégio Rígido (zero wildcards `*` em ações e recursos)**, segregação completa de identidades IAM e verificações DevSecOps *Shift-Left*.
+Adotar **Menor Privilégio Rígido** (zero `Action: "*"` e recursos travados em ARNs exatos, com exceção explícita das duas ações de orquestração do Bedrock que a AWS exige `Resource: "*"` condicionadas a `aws:RequestedRegion`), segregação de identidades IAM e verificações DevSecOps *Shift-Left*.
 
 ### 1. Segregação de IAM Roles
 
