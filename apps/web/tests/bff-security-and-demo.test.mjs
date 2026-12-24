@@ -54,6 +54,18 @@ test("assertSameOrigin blocks cross-site Sec-Fetch-Site and untrusted Origin", (
     );
     assert.equal(evilOrigin.ok, false);
 
+    const spoofedForwardedHost = assertSameOrigin(
+      makeReq({
+        headers: {
+          "sec-fetch-site": "same-origin",
+          origin: "https://evil.example",
+          "x-forwarded-host": "evil.example",
+          host: "imobismart.vercel.app",
+        },
+      })
+    );
+    assert.equal(spoofedForwardedHost.ok, false);
+
     const validOrigin = assertSameOrigin(
       makeReq({
         headers: {

@@ -52,7 +52,7 @@ class S3Presigner:
             return None, None
         if not key.startswith(self.allowed_prefix):
             return None, None
-        if ".." in key.split("/"):
+        if ".." in key.split("/") or "\\" in key or "\x00" in key:
             return None, None
 
         params = {

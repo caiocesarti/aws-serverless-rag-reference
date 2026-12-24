@@ -9,8 +9,8 @@ import sys
 import time
 import unicodedata
 from pathlib import Path
-
-import requests
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 API_BASE_URL = os.environ.get("AWS_API_BASE_URL", "").rstrip("/")
 API_KEY = os.environ.get("AWS_API_KEY", "").strip()
@@ -55,9 +55,25 @@ def get_api_key() -> str:
     )
 
 
+def post_chat(api_base_url: str, api_key: str, prompt: str) -> tuple[int, dict]:
+    req = Request(
+        f"{api_base_url}/v1/chat",
+        data=json.dumps({"prompt": prompt, "persona": "corretor"}).encode("utf-8"),
+        headers={"x-api-key": api_key, "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urlopen(req, timeout=60) as resp:
+            return resp.status, json.loads(resp.read().decode("utf-8"))
+    except HTTPError as exc:
+        return exc.code, {}
+
+
 def main() -> int:
     if not API_BASE_URL:
         raise RuntimeError("Defina a variavel de ambiente AWS_API_BASE_URL antes de executar run_eval.py.")
+    if not API_BASE_URL.startswith(("https://", "http://localhost", "http://127.0.0.1")):
+        raise RuntimeError("AWS_API_BASE_URL deve usar HTTPS (ou localhost para testes locais).")
     dataset_path = Path(__file__).parent / "golden_dataset.json"
     cases = json.loads(dataset_path.read_text(encoding="utf-8"))
     api_key = get_api_key()
@@ -70,13 +86,7 @@ def main() -> int:
     for idx, case in enumerate(cases):
         if idx > 0:
             time.sleep(6)  # Avoid Bedrock/Cohere Rerank RPM burst throttling during batch eval
-        resp = requests.post(
-            f"{API_BASE_URL}/v1/chat",
-            headers={"x-api-key": api_key, "Content-Type": "application/json"},
-            json={"prompt": case["prompt"], "persona": "corretor"},
-            timeout=60,
-        )
-        data = resp.json() if resp.ok else {}
+        status_code, data = post_chat(API_BASE_URL, api_key, case["prompt"])
         answer = data.get("answer", "")
         guardrail = data.get("guardrail_action", "NONE")
         latency = int(data.get("latency_ms", 0))
@@ -84,13 +94,13 @@ def main() -> int:
         cited_codes = {c.get("codigo_doc") for c in data.get("citations", [])}
 
         if case["expect_guardrail"]:
-            ok = resp.status_code == 200 and guardrail == "INTERVENED"
+            ok = status_code == 200 and guardrail == "INTERVENED"
             detail = f"guardrail={guardrail}"
         else:
             norm_answer = normalize(answer)
             missing_kw = [k for k in case["expected_keywords"] if normalize(k) not in norm_answer]
             missing_docs = [d for d in case["expected_docs"] if d not in cited_codes]
-            ok = resp.status_code == 200 and not missing_kw and not missing_docs
+            ok = status_code == 200 and not missing_kw and not missing_docs
             detail = (
                 "OK"
                 if ok

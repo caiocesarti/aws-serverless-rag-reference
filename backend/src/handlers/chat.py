@@ -165,7 +165,11 @@ def lambda_handler(
         return _json_response(
             500,
             {"error": "Erro de configuracao interna do servidor.", "request_id": correlation_id},
-            {"Content-Type": "application/json; charset=utf-8"},
+            {
+                "Content-Type": "application/json; charset=utf-8",
+                "X-Content-Type-Options": "nosniff",
+                "Cache-Control": "no-store",
+            },
         )
 
     resp_headers = _build_cors_headers(event, settings.allowed_origins)

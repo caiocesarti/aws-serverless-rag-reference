@@ -97,6 +97,8 @@ class TestS3PresignerSecurity(unittest.TestCase):
             "s3://other-bucket/documents/file.pdf",
             "s3://imobismart-kb-docs-111122223333/artifacts/lambda.zip",
             "s3://imobismart-kb-docs-111122223333/documents/../secrets.txt",
+            "s3://imobismart-kb-docs-111122223333/documents/sub\\..\\secrets.txt",
+            "s3://imobismart-kb-docs-111122223333/documents/file.pdf%00.txt",
         ]:
             url, key = presigner.presign_document_uri(bad_uri)
             self.assertIsNone(url)

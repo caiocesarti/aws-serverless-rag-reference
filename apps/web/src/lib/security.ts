@@ -10,11 +10,22 @@ interface RateBucket {
 
 const rateBuckets = new Map<string, RateBucket>();
 
+const MAX_RATE_BUCKETS = 1000;
+
 function pruneStaleBuckets(now: number): void {
   if (rateBuckets.size < 250) return;
   for (const [key, bucket] of rateBuckets.entries()) {
     if (bucket.resetAt <= now) {
       rateBuckets.delete(key);
+    }
+  }
+  if (rateBuckets.size >= MAX_RATE_BUCKETS) {
+    const excess = rateBuckets.size - MAX_RATE_BUCKETS + 1;
+    let removed = 0;
+    for (const key of rateBuckets.keys()) {
+      rateBuckets.delete(key);
+      removed += 1;
+      if (removed >= excess) break;
     }
   }
 }
@@ -104,10 +115,17 @@ export function assertSameOrigin(req: NextRequest): { ok: true } | { ok: false; 
     if (clean) allowedSet.add(clean);
   }
 
-  // Always trust exact current deployment host (Vercel preview/prod or localhost)
-  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
-  const proto = req.headers.get("x-forwarded-proto") || (process.env.NODE_ENV === "production" ? "https" : "http");
-  if (host) {
+  // Trust deployment host: x-forwarded-host is only authoritative behind Vercel's edge proxy
+  const isVercel = process.env.VERCEL === "1";
+  const host = isVercel
+    ? req.headers.get("x-forwarded-host") || req.headers.get("host")
+    : req.headers.get("host");
+  const proto = isVercel
+    ? req.headers.get("x-forwarded-proto") || "https"
+    : process.env.NODE_ENV === "production"
+      ? "https"
+      : "http";
+  if (host && (isVercel || allowedSet.size === 0)) {
     allowedSet.add(`${proto}://${host}`.replace(/\/+$/, ""));
   }
   if (process.env.VERCEL_URL) {

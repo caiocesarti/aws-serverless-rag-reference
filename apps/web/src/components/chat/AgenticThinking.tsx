@@ -24,7 +24,7 @@ export function AgenticThinking() {
     <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900/70">
       <div className="mb-3 flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
         <Loader2 className="h-4 w-4 animate-spin text-sky-600 dark:text-sky-400" />
-        Pipeline RAG Agêntico em execução...
+        Consultando base técnica oficial...
       </div>
       <div className="space-y-2">
         {STEPS.map((step, idx) => {

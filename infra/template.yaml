@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >
-  ImobiSmart AI — Serverless Backend (Fase 4 + Fase 5):
-  DynamoDB On-Demand (TTL 30d), Lambda Python 3.12 arm64 com IAM Menor Privilegio Rigido (ADR-004),
+  ImobiSmart AI — Serverless Backend:
+  DynamoDB On-Demand (TTL 30d), Lambda Python 3.12 arm64 com IAM Menor Privilegio (ADR-004),
   CloudWatch Logs (retencao 30d) e API Gateway REST com Usage Plan, Throttling e API Key (ADR-002/ADR-003).
 
 Parameters:
@@ -80,7 +80,7 @@ Resources:
           Value: !Ref EnvironmentName
 
   # ---------------------------------------------------------------------------
-  # 3. IAM Role — Menor Privilegio Rigido (ADR-004: Zero Wildcards *)
+  # 3. IAM Role — Menor Privilegio (ADR-004: Zero Action '*', ARNs escopados)
   # ---------------------------------------------------------------------------
   ChatLambdaRole:
     Type: AWS::IAM::Role
